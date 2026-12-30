@@ -66,9 +66,9 @@ constexpr const char* kProfileFilename = "adi.pb";
 constexpr int kIdentitySchemaVersion = 2;
 
 constexpr const char* kClientInfoGsa =
-    "<MacBookPro13,3> <Mac OS X;26.6;25F84> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+    "<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
 constexpr const char* kProvUserAgent =
-    "akd/1.0 CFNetwork/811.5.4 Darwin/16.7.0";
+    "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0";
 constexpr const char* kStoreProvUserAgent =
     "Configurator/2.17 (Macintosh; OS X 15.2; 24C101) AppleWebKit/0620.1.16.11.6";
 constexpr const char* kStoreFinishUrl =
@@ -1594,17 +1594,14 @@ class AuthState {
     }
   }
 
-  // Deterministic 10-char Apple Silicon serial derived identically to idroid-nacd.mm
+  // Apple now rejects freshly provisioned anisette identities that carry no
+  // Apple-form serial number (-29004 "possible environment mismatch"). Use the
+  // same fixed serial that iLoader 2.4.7+ and SideInstaller 2.7.3+ provision with.
   static std::string derive_serial_number(const apple_auth::HardwareId& hw,
                                           const std::string& device_id) {
-    std::string seed = to_hex(hw.data(), hw.size(), false) + ":" + device_id + ":nac-arm64-v1";
-    uint8_t d1[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(seed.data(), static_cast<CC_LONG>(seed.size()), d1);
-    static const char kAlpha[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-    char ser[11];
-    for (int i = 0; i < 10; ++i) ser[i] = kAlpha[d1[16 + i] & 31u];
-    ser[10] = '\0';
-    return std::string(ser);
+    (void)hw;
+    (void)device_id;
+    return "C02000000000";
   }
 
   void load_or_create_identity_locked() {
@@ -1708,6 +1705,7 @@ class AuthState {
       @"X-Mme-Device-Id": [NSString stringWithUTF8String:device_id_.c_str()],
       @"X-Apple-I-MD-LU": [NSString stringWithUTF8String:local_user_hash_.c_str()],
       @"X-MMe-Client-Info": [NSString stringWithUTF8String:kClientInfoGsa],
+      @"X-Apple-I-SRL-NO": [NSString stringWithUTF8String:serial_number_.c_str()],
       @"X-Apple-Client-App-Name": @"Setup",
       @"X-Apple-I-Client-Time": [NSString stringWithUTF8String:ctime.c_str()],
       @"X-Apple-I-TimeZone": @"UTC",
